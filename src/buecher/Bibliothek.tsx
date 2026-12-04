@@ -8,7 +8,7 @@ import { due } from '../lernen/scheduler'
 import { geh } from '../router'
 import type { Buch } from '../types'
 
-type Info = { buch: Buch; markierungen: number; karten: number; faellig: number }
+type Info = { buch: Buch; markierungen: number; karten: number; vorschlaege: number; faellig: number }
 
 function BuchKachel({ i }: { i: Info }) {
   const url = useBild(i.buch.cover)
@@ -25,6 +25,7 @@ function BuchKachel({ i }: { i: Info }) {
       <div className="balken"><div style={{ width: `${Math.round((b.progress ?? 0) * 100)}%` }} /></div>
       <div className="gedimmt klein" style={{ marginTop: 6 }}>
         {i.markierungen} Markierungen · {i.karten} Karten{i.faellig > 0 && <span className="faellig-punkt"> · {i.faellig} fällig</span>}
+        {i.vorschlaege > 0 && <a href={`#/buecher/${b.id}`} className="faellig-punkt" style={{ textDecoration: 'none' }}> · {i.vorschlaege} Vorschläge</a>}
       </div>
       {b.notiz && <p className="buch-notiz">{b.notiz}{b.notizSource === 'ki' && <span className="pruefen"> (KI, bitte prüfen)</span>}</p>}
     </div>
@@ -43,6 +44,7 @@ export function Bibliothek() {
       buch: b,
       markierungen: ms.filter((m) => m.buchId === b.id && !m.deleted).length,
       karten: ks.filter((k) => k.buchId === b.id && !k.deleted && k.status === 'aktiv').length,
+      vorschlaege: ks.filter((k) => k.buchId === b.id && !k.deleted && k.status === 'vorschlag').length,
       faellig: ps.filter((p) => p.buchId === b.id && due(st.get(p.key), now)).length,
     }))
   })

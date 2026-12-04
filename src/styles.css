@@ -234,3 +234,7 @@ label { display: block; font-size: .8rem; color: var(--hell-2); margin: .9em 0 .
 @media (max-width: 560px) { .buch-kopf { flex-direction: column; } }
 .markierung-karte { border-left: 4px solid; padding: 10px 14px; background: var(--wand-2); border-radius: 3px; margin-bottom: 10px; }
 .markierung-karte .mt, .markierung-eintrag .mt { font-family: var(--titel); font-size: 1.12rem; line-height: 1.4; }
+.auftrag { white-space: pre-wrap; background: var(--wand-2); border: 1px solid var(--wand-3); border-radius: 6px; padding: 12px 14px; font-family: var(--text); font-size: .85rem; color: var(--hell-2); margin: 0 0 10px; max-height: 180px; overflow-y: auto; user-select: text; }
+.vorschau { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.vorschau-karte { background: var(--wand-2); border-radius: 6px; padding: 8px 12px; font-size: .92rem; }
+.vorschlag { border: 1px dashed var(--messing); }

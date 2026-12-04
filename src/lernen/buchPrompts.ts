@@ -9,7 +9,7 @@ export function lueckentext(a: string, luecken: number[]) {
 }
 
 export function promptFuerKarte(k: BuchKarte, b?: Buch, m?: Markierung): Prompt {
-  const stelle = [b?.title, m?.seite ? `S. ${m.seite}` : m?.kapitel].filter(Boolean).join(', ')
+  const stelle = [b?.title, k.quelle || (m?.seite ? `S. ${m.seite}` : m?.kapitel)].filter(Boolean).join(', ')
   const frage = k.typ === 'zitat' && k.luecken?.length ? lueckentext(k.a, k.luecken) : k.q
   return {
     key: `buch~${k.id}`, buchId: k.buchId, markierungId: k.markierungId, farbe: m?.farbe,

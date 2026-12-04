@@ -22,6 +22,7 @@ export function KartenEditor({ m, buch, karte, onFertig }: { m?: Markierung; buc
   const [a, setA] = useState(karte?.a ?? '')
   const [luecken, setLuecken] = useState<number[]>(karte?.luecken ?? [])
   const [vorher, setVorher] = useState<number | null>(null)
+  const [quelle, setQuelle] = useState(karte?.quelle ?? '')
 
   useEffect(() => {
     if (karte && typ === karte.typ) return
@@ -36,7 +37,7 @@ export function KartenEditor({ m, buch, karte, onFertig }: { m?: Markierung; buc
     const k: BuchKarte = {
       ...(karte ?? { id: neueId(), buchId: buch.id, markierungId: m?.id, status: 'aktiv', herkunft: 'eigen' as const }),
       typ, q: luecke ? '' : q.trim(), a: a.trim(), luecken: luecke ? [...luecken].sort((x, y) => x - y) : undefined,
-      status: 'aktiv', updatedAt: now,
+      quelle: quelle.trim() || undefined, status: 'aktiv', updatedAt: now,
     }
     await db.buchkarten.put(k)
     onFertig()
@@ -73,8 +74,9 @@ export function KartenEditor({ m, buch, karte, onFertig }: { m?: Markierung; buc
           <label>{typ === 'reflexion' ? 'Deine Gedanken' : typ === 'erklaeren' ? 'Original (zum Vergleich)' : 'Antwort – knapp halten'}</label>
           <textarea value={a} onChange={(e) => setA(e.target.value)} />
         </>}
+        {!m && <><label>Quelle (Seite, Kapitel)</label><input value={quelle} onChange={(e) => setQuelle(e.target.value)} /></>}
         <div className="zeile" style={{ marginTop: 18 }}>
-          <button className="knopf haupt" disabled={!ok} onClick={speichern}>Speichern</button>
+          <button className="knopf haupt" disabled={!ok} onClick={speichern}>{karte?.status === 'vorschlag' ? 'Annehmen' : 'Speichern'}</button>
           {karte && <button className="leise gefahr" onClick={async () => { await db.buchkarten.put({ ...karte, deleted: true, updatedAt: Date.now() }); onFertig() }}>Karte löschen</button>}
         </div>
       </div>

@@ -5,14 +5,19 @@ import { db } from '../db'
 import { useBild } from '../bild'
 import { FARBEN, FARB_LISTE, TYP_NAMEN } from './farben'
 import { KartenEditor } from './KartenEditor'
+import { EinfuegenDialog } from './EinfuegenDialog'
 import { lueckentext } from '../lernen/buchPrompts'
 import { geh } from '../router'
 import type { Buch, BuchKarte, Farbe, Markierung } from '../types'
 
 export function BuchSeite({ id, query }: { id: string; query: URLSearchParams }) {
-  const buch = useLiveQuery(() => db.buecher.get(id), [id])
+  const buch = useLiveQuery(async () => (await db.buecher.get(id)) ?? null, [id])
   const ms = useLiveQuery(async () => (await db.markierungen.where('buchId').equals(id).toArray()).filter((m) => !m.deleted), [id]) ?? []
-  const ks = useLiveQuery(async () => (await db.buchkarten.where('buchId').equals(id).toArray()).filter((k) => !k.deleted && k.status === 'aktiv'), [id]) ?? []
+  const alleKarten = useLiveQuery(async () => (await db.buchkarten.where('buchId').equals(id).toArray()).filter((k) => !k.deleted), [id]) ?? []
+  const ks = alleKarten.filter((k) => k.status === 'aktiv')
+  const vorschlaege = alleKarten.filter((k) => k.status === 'vorschlag').sort((a, b) => a.updatedAt - b.updatedAt)
+  const [einfuegen, setEinfuegen] = useState(false)
+  const [meldung, setMeldung] = useState('')
   const abc = useLiveQuery(async () => (await db.abc.where('bezug.id').equals(id).toArray()).find((a) => !a.deleted), [id])
   const cover = useBild(buch?.cover)
   const [entwurf, setEntwurf] = useState<Buch>()
@@ -31,6 +36,7 @@ export function BuchSeite({ id, query }: { id: string; query: URLSearchParams })
     await db.buecher.put({ ...buch, deleted: true, updatedAt: Date.now() }); geh('/buecher')
   }
   const liste = ms.filter((m) => !filter || m.farbe === filter).sort((a, b) => (a.seite ?? 0) - (b.seite ?? 0) || a.createdAt - b.createdAt)
+  const setStatus = (l: BuchKarte[], status: BuchKarte['status']) => db.buchkarten.bulkPut(l.map((k) => ({ ...k, status, updatedAt: Date.now() })))
   const kartenZu = (m: Markierung) => ks.filter((k) => k.markierungId === m.id)
 
   return (
@@ -83,14 +89,38 @@ export function BuchSeite({ id, query }: { id: string; query: URLSearchParams })
           </div>))}
       </div>
 
+      {vorschlaege.length > 0 && <div className="block">
+        <h2>Vorschläge <span className="gedimmt" style={{ fontSize: '1rem' }}>{vorschlaege.length}</span></h2>
+        <p className="gedimmt klein">Aus Gemini Notebook – bitte prüfen. Erst angenommene Karten kommen in den Lernplan.</p>
+        <div className="zeile" style={{ marginBottom: 12 }}>
+          <button className="knopf klein haupt" onClick={() => setStatus(vorschlaege, 'aktiv')}>Alle annehmen</button>
+          <button className="leise gefahr" onClick={() => { if (confirm(`Alle ${vorschlaege.length} Vorschläge verwerfen?`)) setStatus(vorschlaege, 'verworfen') }}>Alle verwerfen</button>
+        </div>
+        {vorschlaege.map((k) => (
+          <div key={k.id} className="eintrag vorschlag">
+            <div className="gedimmt klein">{TYP_NAMEN[k.typ]}{k.quelle && ` · ${k.quelle}`} · <span className="pruefen">KI, bitte prüfen</span></div>
+            <div style={{ whiteSpace: 'pre-wrap' }}><b>{k.q}</b></div>
+            <div className="gedimmt" style={{ whiteSpace: 'pre-wrap' }}>{k.a}</div>
+            <div className="zeile">
+              <button className="knopf klein" onClick={() => setStatus([k], 'aktiv')}>Annehmen</button>
+              <button className="leise" onClick={() => setEditor({ k })}>Ändern</button>
+              <button className="leise gefahr" onClick={() => setStatus([k], 'verworfen')}>Verwerfen</button>
+            </div>
+          </div>))}
+      </div>}
+
       <div className="block">
         <h2>Karten <span className="gedimmt" style={{ fontSize: '1rem' }}>{ks.length}</span></h2>
-        <button className="knopf klein" style={{ marginBottom: 12 }} onClick={() => setEditor({})}>+ Karte ohne Markierung</button>
+        <div className="zeile" style={{ marginBottom: 12 }}>
+          <button className="knopf klein" onClick={() => setEinfuegen(true)}>Aus Gemini Notebook einfügen</button>
+          <button className="leise" onClick={() => setEditor({})}>+ Karte ohne Markierung</button>
+        </div>
+        {meldung && <div className="hinweis">{meldung}</div>}
         {ks.map((k) => {
           const m = ms.find((x) => x.id === k.markierungId)
           return (
             <div key={k.id} className="eintrag" style={{ cursor: 'pointer' }} onClick={() => setEditor({ k, m })}>
-              <div className="gedimmt klein">{m && <span className="farbpunkt" style={{ background: FARBEN[m.farbe].css, marginRight: 6 }} />}{TYP_NAMEN[k.typ]}</div>
+              <div className="gedimmt klein">{m && <span className="farbpunkt" style={{ background: FARBEN[m.farbe].css, marginRight: 6 }} />}{TYP_NAMEN[k.typ]}{k.quelle && ` · ${k.quelle}`}</div>
               <div style={{ whiteSpace: 'pre-wrap' }}><b>{k.typ === 'zitat' && k.luecken?.length ? lueckentext(k.a, k.luecken) : k.q}</b></div>
               {!(k.typ === 'zitat' && k.luecken?.length) && <div className="gedimmt" style={{ whiteSpace: 'pre-wrap' }}>{k.a}</div>}
             </div>)
@@ -112,6 +142,7 @@ export function BuchSeite({ id, query }: { id: string; query: URLSearchParams })
         <button className="leise gefahr" onClick={loeschen}>Buch löschen</button>
       </div>
       {editor && <KartenEditor m={editor.m} karte={editor.k} buch={buch} onFertig={() => setEditor(null)} />}
+      {einfuegen && <EinfuegenDialog buchId={id} onFertig={(n) => { setEinfuegen(false); if (n) setMeldung(`${n} Vorschläge übernommen – sie stehen oben unter „Vorschläge“.`) }} />}
     </div>
   )
 }

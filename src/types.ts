@@ -58,6 +58,7 @@ export type BuchKarte = Basis & {
   id: string; buchId: string; markierungId?: string
   typ: 'wissen' | 'reflexion' | 'zitat' | 'erklaeren'
   q: string; a: string; luecken?: number[]     // Wortindizes für Lückentext
+  quelle?: string                               // z. B. Seitenangabe aus Gemini Notebook
   status: 'vorschlag' | 'aktiv' | 'verworfen'; herkunft: 'ki' | 'eigen'
 }
 export type Datei = { id: string; blob: Blob; name: string; updatedAt: number; deleted?: boolean }

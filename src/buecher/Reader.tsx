@@ -12,7 +12,7 @@ import type { TocEintrag } from './ansicht'
 import type { Farbe, Markierung } from '../types'
 
 export function Reader({ id, query }: { id: string; query: URLSearchParams }) {
-  const buch = useLiveQuery(() => db.buecher.get(id), [id])
+  const buch = useLiveQuery(async () => (await db.buecher.get(id)) ?? null, [id])
   const [blob, setBlob] = useState<Blob | null>()
   const [dunkel, setDunkel] = useState(false)
   const [schrift, setSchrift] = useState(110)
